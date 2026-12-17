@@ -16,6 +16,7 @@ from django.http import JsonResponse
 from .models import Team, Player, Game
 import xgboost as xgb
 from django.core.cache import cache
+from .services import sync_current_week_games, get_current_week_bounds, get_live_scores_map
 # Create your views here.
 
 #Loading fleet of models into the RAM memory
@@ -272,3 +273,104 @@ def predict_matchup(request):
             print(traceback.format_exc())
             return JsonResponse({'error': str(e)}, status = 500)
     return JsonResponse({'error': 'Method not allowed'}, status = 405)
+
+def get_current_week_games(request):
+    """
+    Returns all matches from current week including live scores
+    """
+    sync_current_week_games()
+    monday, sunday = get_current_week_bounds()
+    live_map = get_live_scores_map()
+
+    games_qs = (
+        Game.objects.select_related("home_team", "away_team")
+        .filter(game_date__range=(monday, sunday))
+        .order_by("game_date", "id")
+    )
+    games_list = []
+    for game in games_qs:
+        live_info = live_map.get(str(game.nba_game_id))
+        status_code = live_info["status"] if live_info else game.status
+        status_text = live_info["status_text"] if live_info else game.status_text
+        home_score = live_info["home_score"] if live_info else game.home_score
+        away_score = live_info["away_score"] if live_info else game.away_score
+
+        games_list.append({
+            "id": game.id,
+            "nba_game_id": game.nba_game_id,
+            "game_date": game.game_date.strftime("%Y-%m-%d"),
+            "status": status_code,
+            "status_text": status_text,
+            "home_team": {
+                "id": game.home_team.id,
+                "name": game.home_team.name,
+                "abbreviation": game.home_team.abbreviation,
+                "score": home_score,
+            },
+            "away_team": {
+                "id": game.away_team.id,
+                "name": game.away_team.name,
+                "abbreviation": game.away_team.abbreviation,
+                "score": away_score,
+            },
+        })
+    return JsonResponse({
+        "week_start": monday.strftime("%Y-%m-%d"),
+        "week_end": sunday.strftime("%Y-%m-%d"),
+        "games": games_list,
+    })
+
+def get_game_detail(request, game_id):
+    """
+    Returns details of one game, including roster of both teams.
+    Includes fields for future development
+    """
+    game = get_object_or_404(
+        Game.objects.select_related("home_team", "away_team"),
+        id=game_id,
+    )
+    live_info = get_live_scores_map().get(str(game.nba_game_id))
+
+    players_qs = Player.objects.filter(
+        team_id__in=[game.home_team_id, game.away_team_id]
+    ).order_by("full_name")
+
+    home_roster = []
+    away_roster =[]
+
+    for p in players_qs:
+        player_dict = {
+            "id": p.id,
+            "nba_id": p.nba_id,
+            "full_name": p.full_name,
+            "position": p.position or "-",
+        }
+        if p.team_id == game.home_team_id:
+            home_roster.append(player_dict)
+        else:
+            away_roster.append(player_dict)
+
+    return JsonResponse({
+        "id": game.id,
+        "nba_game_id": game.nba_game_id,
+        "game_date": game.game_date.strftime("%Y-%m-%d"),
+        "status": live_info["status"] if live_info else game.status,
+        "status_text": live_info["status_text"] if live_info else game.status_text,
+        "home_team": {
+            "id": game.home_team.id,
+            "name": game.home_team.name,
+            "abbreviation": game.home_team.abbreviation,
+            "score": live_info["home_score"] if live_info else game.home_score,
+            "roster": home_roster,
+        },
+        "away_team": {
+            "id": game.away_team.id,
+            "name": game.away_team.name,
+            "abbreviation": game.away_team.abbreviation,
+            "score": live_info["away_score"] if live_info else game.away_score,
+            "roster": away_roster,
+        },
+        "starting_linups": {"home": [], "away": []},
+        "injury_report": [],
+
+    })

@@ -1,3 +1,4 @@
+import requests
 from datetime import date, datetime, timedelta
 from django.core.cache import cache
 from nba_api.stats.endpoints import ScheduleLeagueV2
@@ -28,7 +29,7 @@ def sync_current_week_games() -> None:
     season_str = get_current_season_str(monday)
 
     try:
-        raw_schedule = ScheduleLeagueV2(season=season_str).get.dict()
+        raw_schedule = ScheduleLeagueV2(season=season_str).get_dict()
         game_dates = raw_schedule.get("leagueSchedule", {}).get("gameDates", [])
     except Exception as e:
         print(f"Schedule sync error: {e}")
@@ -39,7 +40,7 @@ def sync_current_week_games() -> None:
     for day_block in game_dates:
         raw_date_str = day_block.get("gameDate", "")[:10]
         try: 
-            game_date_obj = datetime.striptime(raw_date_str, "%m/%d/%Y").date()
+            game_date_obj = datetime.strptime(raw_date_str, "%m/%d/%Y").date()
         except ValueError:
             continue
 
@@ -64,8 +65,8 @@ def sync_current_week_games() -> None:
                     "away_team": away_team,
                     "status": int(g.get("gameStatus", 1)),
                     "status_text": g.get("gameStatusText", ""),
-                    "home_score": g.get("home_team", {}).get("score"),
-                    "away_score": g.get("away_team", {}).get("score"),
+                    "home_score": g.get("homeTeam", {}).get("score"),
+                    "away_score": g.get("awayTeam", {}).get("score"),
                 },
             )
     cache.set(sync_lock_key, True, 1800)
@@ -79,8 +80,20 @@ def get_live_scores_map() -> dict:
     if live_map is not None:
         return live_map
     live_map = {}
+    url = "https://cdn.nba.com/static/json/liveData/scoreboard/todaysScoreboard_00.json"
+    headers = {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
+        "Referer": "https://www.nba.com/",
+        "Origin": "https://www.nba.com",
+        "Accept": "application/json",
+    }
     try:
-        board = scoreboard.ScoreBoard().get_dict()
+        response = requests.get(url, headers=headers, timeout=10)
+        if response.status_code != 200:
+            print(f"Live scoreboard HTTP error {response.status_code}")
+            return live_map
+        #board = scoreboard.ScoreBoard().get_dict()
+        board = response.json()
         for g in board.get("scoreboard", {}).get("games", []):
             live_map[str(g["gameId"])] = {
                 "status": int(g.get("gameStatus", 1)),
@@ -88,6 +101,7 @@ def get_live_scores_map() -> dict:
                 "home_score": g.get("homeTeam", {}).get("score"),
                 "away_score": g.get("awayTeam", {}).get("score"),
             }
+        cache.set(cache_key, live_map, 60)
     except Exception as e:
         print(f"Fetching live scoreboard error: {e}")
     return live_map
