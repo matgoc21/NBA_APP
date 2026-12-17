@@ -4,30 +4,58 @@ __pycache__/
 *$py.class
 venv/
 env/
-.env
+.venv/
 db.sqlite3
 media/
 staticfiles/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# --- Secrets / Environment ---
+.env
+.env.*
+!.env.example
 
 # --- Node.js / React / Vite ---
 node_modules/
 dist/
 dist-ssr/
 .npm/
-.env.local
-.env.development.local
-.env.test.local
-.env.production.local
+*.tsbuildinfo
+npm-debug.*
+yarn-debug.*
+yarn-error.*
 
-# --- Machine Learning ---
+# --- Expo / React Native ---
+.expo/
+web-build/
+expo-env.d.ts
+.metro-health-check*
+*.orig.*
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision
+# Odkomentuj poniższe, jeśli używasz wyłącznie Expo Managed / CNG (expo prebuild):
+# mobile/ios/
+# mobile/android/
+
+# --- Machine Learning / Data ---
 *.joblib
 *.pkl
 *.h5
 *.model
+.ipynb_checkpoints/
+# Odkomentuj, jeśli nie chcesz przechowywać surowych/przetworzonych zbiorów CSV w Gicie:
+*.csv
 
-# --- System / IDE ---
+# --- System / IDE / Logs ---
 .DS_Store
+Thumbs.db
 .vscode/
 .idea/
 *.swp
 *.swo
+*.log
