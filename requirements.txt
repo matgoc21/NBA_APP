@@ -18,6 +18,7 @@ decorator==5.3.1
 defusedxml==0.7.1
 Django==6.0.7
 django-cors-headers==4.9.0
+django-redis==7.0.0
 djangorestframework==3.17.1
 executing==2.2.1
 fastjsonschema==2.22.1
@@ -65,6 +66,7 @@ nest-asyncio2==1.7.2
 notebook==7.6.1
 notebook_shim==0.2.4
 numpy==2.5.1
+nvidia-nccl-cu13==2.32.7
 packaging==26.2
 pandas==3.0.5
 pandocfilters==1.5.1
@@ -83,6 +85,7 @@ python-dateutil==2.9.0.post0
 python-json-logger==4.1.0
 PyYAML==6.0.3
 pyzmq==27.1.0
+redis==8.2.1
 referencing==0.37.0
 requests==2.34.2
 rfc3339-validator==0.1.4
@@ -111,3 +114,4 @@ webcolors==25.10.0
 webencodings==0.5.1
 websocket-client==1.9.0
 widgetsnbextension==4.0.15
+xgboost==3.4.1

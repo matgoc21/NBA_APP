@@ -25,6 +25,10 @@ class Game(models.Model):
     game_date = models.DateField()
     home_team = models.ForeignKey(Team, on_delete = models.CASCADE, related_name='home_games')
     away_team = models.ForeignKey(Team, on_delete = models.CASCADE, related_name='away_games')
+    status = models.IntegerField(default=1) #1 = Scheduled, 2 - live, 3 - completed
+    status_text = models.CharField(max_length=50, blank=True, default="")
+    home_score = models.IntegerField(null=True, blank=True)
+    away_score = models.IntegerField(null=True, blank=True)
 
     def __str__(self):
         return f"{self.game_date}: {self.away_team.abbreviation} @ {self.home_team.abbreviation}"

@@ -197,11 +197,15 @@ def predict_matchup(request):
             season_year = game.game_date.year if game.game_date.month > 7 else game.game_date.year - 1
             season_str = f"{season_year}-{str(season_year + 1)[-2:]}"
 
+            team_cache_key = f"team_logs_league_{season_str}"
+            df = cache.get(team_cache_key)
+
+            if df is None:
             #downloading logs for entire league, for self-merge and net-rating
 
-            team_log = teamgamelogs.TeamGameLogs(season_nullable=season_str)
-            df = team_log.get_data_frames()[0]
-
+                team_log = teamgamelogs.TeamGameLogs(season_nullable=season_str)
+                df = team_log.get_data_frames()[0]
+                cache.set(team_cache_key, df, 43200)
             if df.empty:
                 return JsonResponse({'error': 'No data for season'}, status=400)
 
