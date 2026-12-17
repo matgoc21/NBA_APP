@@ -1,8 +1,7 @@
-import requests
 from datetime import date, datetime, timedelta
+from zoneinfo import ZoneInfo
 from django.core.cache import cache
-from nba_api.stats.endpoints import ScheduleLeagueV2
-from nba_api.live.nba.endpoints import scoreboard
+from nba_api.stats.endpoints import ScheduleLeagueV2, ScoreboardV3
 from .models import Game, Team
 
 def get_current_season_str(ref_date: date) -> str:
@@ -80,20 +79,9 @@ def get_live_scores_map() -> dict:
     if live_map is not None:
         return live_map
     live_map = {}
-    url = "https://cdn.nba.com/static/json/liveData/scoreboard/todaysScoreboard_00.json"
-    headers = {
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
-        "Referer": "https://www.nba.com/",
-        "Origin": "https://www.nba.com",
-        "Accept": "application/json",
-    }
+    nba_today = datetime.now(ZoneInfo("America/New_York")).strftime("%Y-%m-%d")
     try:
-        response = requests.get(url, headers=headers, timeout=10)
-        if response.status_code != 200:
-            print(f"Live scoreboard HTTP error {response.status_code}")
-            return live_map
-        #board = scoreboard.ScoreBoard().get_dict()
-        board = response.json()
+        board = ScoreboardV3(game_date=nba_today).get_dict()
         for g in board.get("scoreboard", {}).get("games", []):
             live_map[str(g["gameId"])] = {
                 "status": int(g.get("gameStatus", 1)),
