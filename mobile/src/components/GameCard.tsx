@@ -1,10 +1,13 @@
-import React from 'react';
+import React, {useState} from 'react';
 import {Pressable, StyleSheet, Text, View} from 'react-native';
+import { Image } from 'expo-image';
 
 export interface TeamSummary {
     id: number;
+    nba_id?: number;
     name: string;
     abbreviation: string;
+    logo_url?: string;
     score: number | null;
 }
 
@@ -22,7 +25,50 @@ interface GameCardProps {
     game: Game;
     onPress: (game:Game) => void;
 }
+interface TeamRowProps {
+    team: TeamSummary;
+    isHome: boolean;
+    isWinner: boolean;
+    showScore: boolean;
+}
+function TeamRow({team, isHome, isWinner, showScore}: TeamRowProps) {
+    const [logoFailed, setLogoFailed] = useState(false);
+    return (
+        <View style={styles.teamRow}>
+            <View style={styles.teamIdentity}>
+                <View style={styles.logoContainer}>
+                    {team.logo_url && !logoFailed ? (
+                        <Image
+                            source={{uri: team.logo_url}}
+                            style={styles.logo}
+                            contentFit="contain"
+                            cachePolicy="memory-disk"
+                            transition={150}
+                            onError={()=>setLogoFailed(true)}
+                        />
+                    ) : (
+                      <Text style={styles.logoFallbackText}>🏀</Text>    
+                    )}
+                </View>
+                <View style={[styles.abbrBox, isHome && styles.homeAbbrBox]}>
+                    <Text style={[styles.abbrText, isHome && styles.homeAbbrText]}>
+                        {team.abbreviation}
+                    </Text>
+                </View>
+                <Text 
+                style={[styles.teamName, isWinner && styles.winnerText]}
+                numberOfLines={1}
+                >
+                    {team.name}
+                </Text>
+            </View>
+            <Text style={[styles.score, isWinner && styles.winnerText]}>
+                {showScore ? (team.score ?? '-') : '-'}
+            </Text>
+        </View>
 
+    );
+}
 export function GameCard({game, onPress}: GameCardProps){
     const isLive = game.status === 2;
     const isFinished = game.status === 3;
@@ -67,36 +113,19 @@ export function GameCard({game, onPress}: GameCardProps){
                 <Text style={styles.chevron}>Details ›</Text>   
             </View>
 
-            {/*Row 1: Away team*/}
-            <View style={styles.teamRow}>
-                <View style={styles.teamIdentity}>
-                    <View style={styles.abbrBox}>
-                        <Text style={styles.abbrText}>{game.away_team.abbreviation}</Text>
-                    </View>
-                    <Text style={[styles.teamName, awayWon && styles.winnerText]}>{game.away_team.name}</Text>
+            <TeamRow 
+                team={game.away_team}
+                isHome={false}
+                isWinner={awayWon}
+                showScore={showScore}
+            />
 
-                </View>
-                <Text style={[styles.score, awayWon && styles.winnerText]}>
-                    {showScore ? (game.away_team.score ?? '-') : '-'}
-                </Text>
-            </View>
-
-            {/*Row 2: Home Team*/}
-            <View style={styles.teamRow}>
-                <View style={styles.teamIdentity}>
-                    <View style={[styles.abbrBox, styles.homeAbbrBox]}>
-                        <Text style={[styles.abbrText, styles.homeAbbrText]}>
-                            {game.home_team.abbreviation}
-                        </Text>
-                    </View>
-                    <Text style={[styles.teamName, homeWon && styles.winnerText]}>
-                        {game.home_team.name}
-                    </Text>
-                </View>
-                <Text style={[styles.score, homeWon && styles.winnerText]}>
-                    {showScore ? (game.home_team.score ?? '-') : '-'}
-                </Text>
-            </View>
+            <TeamRow
+                team={game.home_team}
+                isHome={true}
+                isWinner={homeWon}
+                showScore={showScore}
+            />
         </Pressable>
     );
 }
@@ -153,6 +182,19 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 10,
     flex: 1,
+  },
+  logoContainer: {
+    width: 30,
+    height: 30,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  logo: {
+    width: 28,
+    height: 28,
+  },
+  logoFallbackText: {
+    fontSize: 18,
   },
   abbrBox: {
     width: 42,
