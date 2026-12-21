@@ -274,6 +274,9 @@ def predict_matchup(request):
             return JsonResponse({'error': str(e)}, status = 500)
     return JsonResponse({'error': 'Method not allowed'}, status = 405)
 
+def get_team_logo_url(nba_id) -> str:
+    return f"https://cdn.nba.com/logos/nba/{nba_id}/primary/L/logo.svg"
+
 def get_current_week_games(request):
     """
     Returns all matches from current week including live scores
@@ -303,14 +306,18 @@ def get_current_week_games(request):
             "status_text": status_text,
             "home_team": {
                 "id": game.home_team.id,
+                "nba_id": game.home_team.nba_id,
                 "name": game.home_team.name,
                 "abbreviation": game.home_team.abbreviation,
+                "logo_url": get_team_logo_url(game.home_team.nba_id),
                 "score": home_score,
             },
             "away_team": {
                 "id": game.away_team.id,
+                "nba_id": game.away_team.nba_id,
                 "name": game.away_team.name,
                 "abbreviation": game.away_team.abbreviation,
+                "logo_url": get_team_logo_url(game.away_team.nba_id),
                 "score": away_score,
             },
         })
@@ -358,15 +365,19 @@ def get_game_detail(request, game_id):
         "status_text": live_info["status_text"] if live_info else game.status_text,
         "home_team": {
             "id": game.home_team.id,
+            "nba_id": game.home_team.nba_id,
             "name": game.home_team.name,
             "abbreviation": game.home_team.abbreviation,
+            "logo_url": get_team_logo_url(game.home_team.nba_id),
             "score": live_info["home_score"] if live_info else game.home_score,
             "roster": home_roster,
         },
         "away_team": {
             "id": game.away_team.id,
+            "nba_id": game.away_team.nba_id,
             "name": game.away_team.name,
             "abbreviation": game.away_team.abbreviation,
+            "logo_url": get_team_logo_url(game.away_team.nba_id),
             "score": live_info["away_score"] if live_info else game.away_score,
             "roster": away_roster,
         },

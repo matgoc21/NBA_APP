@@ -25,3 +25,9 @@
 **/values.dev.yaml
 LICENSE
 README.md
+*.csv
+mobile/
+frontend/
+node_modules/
+venv/
+*.pyc
