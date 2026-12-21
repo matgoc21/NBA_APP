@@ -1,6 +1,7 @@
 from datetime import date, datetime, timedelta
 from zoneinfo import ZoneInfo
 from django.core.cache import cache
+from django.utils.dateparse import parse_datetime
 from nba_api.stats.endpoints import ScheduleLeagueV2, ScoreboardV3
 from .models import Game, Team
 
@@ -56,10 +57,14 @@ def sync_current_week_games() -> None:
             if not home_team or not away_team:
                 continue # in case of out-of-the-league teams?
 
+            raw_utc = g.get("gameDateTimeUTC")
+            parsed_utc = parse_datetime(raw_utc) if raw_utc else None
+
             Game.objects.update_or_create(
                 nba_game_id=str(g.get("gameId")),
                 defaults={
                     "game_date": game_date_obj,
+                    "game_time_utc" : parsed_utc,
                     "home_team": home_team,
                     "away_team": away_team,
                     "status": int(g.get("gameStatus", 1)),
@@ -86,6 +91,7 @@ def get_live_scores_map() -> dict:
             live_map[str(g["gameId"])] = {
                 "status": int(g.get("gameStatus", 1)),
                 "status_text": g.get("gameStatusText", ""),
+                "game_time_utc": g.get("gameTimeUTC"),
                 "home_score": g.get("homeTeam", {}).get("score"),
                 "away_score": g.get("awayTeam", {}).get("score"),
             }

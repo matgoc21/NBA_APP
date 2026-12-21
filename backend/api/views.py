@@ -297,11 +297,16 @@ def get_current_week_games(request):
         status_text = live_info["status_text"] if live_info else game.status_text
         home_score = live_info["home_score"] if live_info else game.home_score
         away_score = live_info["away_score"] if live_info else game.away_score
-
+        game_time_utc = (
+            live_info.get("game_time_utc")
+            if live_info and live_info.get("game_time_utc")
+            else (game.game_time_utc.isoformat() if game.game_time_utc else None)
+        )
         games_list.append({
             "id": game.id,
             "nba_game_id": game.nba_game_id,
             "game_date": game.game_date.strftime("%Y-%m-%d"),
+            "game_time_utc" : game_time_utc,
             "status": status_code,
             "status_text": status_text,
             "home_team": {
@@ -338,6 +343,12 @@ def get_game_detail(request, game_id):
     )
     live_info = get_live_scores_map().get(str(game.nba_game_id))
 
+    # game_time_utc = (
+    #     live_info("game_time_utc")
+    #     if live_info and live_info.get("game_time_utc")
+    #     else (game.game_time_utc.isoformat() if game.game_time_utc else None)
+    # )
+
     players_qs = Player.objects.filter(
         team_id__in=[game.home_team_id, game.away_team_id]
     ).order_by("full_name")
@@ -361,6 +372,7 @@ def get_game_detail(request, game_id):
         "id": game.id,
         "nba_game_id": game.nba_game_id,
         "game_date": game.game_date.strftime("%Y-%m-%d"),
+        "game_time_utc": game.game_time_utc,
         "status": live_info["status"] if live_info else game.status,
         "status_text": live_info["status_text"] if live_info else game.status_text,
         "home_team": {

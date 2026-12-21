@@ -1,6 +1,7 @@
 import React, {useState} from 'react';
 import {Pressable, StyleSheet, Text, View} from 'react-native';
 import { Image } from 'expo-image';
+import { formatLocalGameTime } from '../utils/time';
 
 export interface TeamSummary {
     id: number;
@@ -15,6 +16,7 @@ export interface Game {
     id: number;
     nba_game_id: string;
     game_date: string;
+    game_time_utc?: string | null;
     status: number;
     status_text: string;
     home_team: TeamSummary;
@@ -72,7 +74,14 @@ function TeamRow({team, isHome, isWinner, showScore}: TeamRowProps) {
 export function GameCard({game, onPress}: GameCardProps){
     const isLive = game.status === 2;
     const isFinished = game.status === 3;
+    const isScheduled = !isLive && !isFinished;
     const showScore = isLive || isFinished;
+
+    const localTime = formatLocalGameTime(
+        game.game_time_utc,
+        game.game_date,
+        game.status_text
+    );
 
     const awayScore = game.away_team.score ?? 0;
     const homeScore = game.home_team.score ?? 0;
@@ -87,28 +96,35 @@ export function GameCard({game, onPress}: GameCardProps){
         >
             {/*Upper strip: status label, navigation tip*/}
             <View style={styles.headerRow}>
-                <View 
-                    style={[
-                        styles.badge,
-                        isLive
-                            ? styles.badgeLive
-                            : isFinished
-                            ? styles.badgeFinal
-                            : styles.badgeScheduled,
-                    ]}
-                >
-                    <Text 
-                        style= {[
-                            styles.badgeText,
-                            isLive 
-                                ? styles.badgeTextLive
+                <View style={styles.statusGroup}>
+                    <View 
+                        style={[
+                            styles.badge,
+                            isLive
+                                ? styles.badgeLive
                                 : isFinished
-                                ? styles.badgeTextFinal
-                                : styles.badgeTextScheduled,
+                                ? styles.badgeFinal
+                                : styles.badgeScheduled,
                         ]}
                     >
-                        {isLive ? `● LIVE ● ${game.status_text}`: game.status_text || 'Scheduled'}
-                    </Text>
+                        <Text 
+                            style= {[
+                                styles.badgeText,
+                                isLive 
+                                    ? styles.badgeTextLive
+                                    : isFinished
+                                    ? styles.badgeTextFinal
+                                    : styles.badgeTextScheduled,
+                            ]}
+                        >
+                            {isLive ? `● LIVE ● ${game.status_text}`: game.status_text || 'Scheduled'}
+                        </Text>
+                    </View>
+                    {isScheduled && localTime && (
+                        <View style={styles.localTimeBadge}>
+                            <Text style={styles.localTimeText}>{localTime}</Text>
+                        </View>
+                    )}
                 </View> 
                 <Text style={styles.chevron}>Details ›</Text>   
             </View>
@@ -230,4 +246,26 @@ const styles = StyleSheet.create({
     color: '#0f172a',
     fontWeight: '800',
   },
+    statusGroup: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: 6,
+    flex: 1,
+    marginRight: 8,
+  },
+  localTimeBadge: {
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 6,
+    backgroundColor: '#f8fafc',
+    borderWidth: 1,
+    borderColor: '#cbd5e1',
+  },
+  localTimeText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#334155',
+  },
+
 });
