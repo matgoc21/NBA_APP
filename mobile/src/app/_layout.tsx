@@ -14,6 +14,10 @@ export default function RootLayout() {
         name='index'
         options={{ title: 'NBA • Games this week'}}
       />
+      <Stack.Screen
+        name="game/[id]"
+        options={{title: 'Game Details'}}
+        />
     </Stack>
   );
 }

@@ -8,6 +8,8 @@ import {
   View,
 } from 'react-native';
 
+import { useRouter } from 'expo-router';
+
 import { API_BASE_URL } from '../config/api';
 import {Game, GameCard} from '../components/GameCard';
 
@@ -85,8 +87,12 @@ export default function WeeklyScheduleScreen() {
     fetchWeekGames();
   }, [fetchWeekGames]);
 
+  const router = useRouter();
   const handleSelectGame = (game: Game) => {
-    console.log('Picked game: ', game.id, game.away_team.abbreviation, '@', game.home_team.abbreviation);
+    router.push({
+      pathname: '/game/[id]',
+      params: { id: String(game.id)}
+    });
   };
 
   if (loading) {
